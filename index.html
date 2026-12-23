@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>EE project bench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231546b8'/%3E%3Cpath d='M8 22h8l8-12' stroke='%23f0a35e' stroke-width='3' fill='none'/%3E%3Ccircle cx='8' cy='22' r='4' fill='%23f0a35e'/%3E%3Ccircle cx='24' cy='10' r='4' fill='%23f0a35e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Saira+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>EE project bench</h1>
+    <div class="actions">
+      <button id="add">Add project</button>
+      <button id="connect">Connect GitHub</button>
+    </div>
+  </div>
+  <p id="summary" aria-live="polite">Loading projects…</p>
+  <div id="board" aria-hidden="true"></div>
+</header>
+<div id="savebar" hidden>
+  <span id="savemsg" role="status"></span>
+  <button id="discard" class="plain">Discard changes</button>
+  <button id="save" class="main">Save to GitHub</button>
+</div>
+<main>
+  <section id="list" aria-label="Projects">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search projects or parts" aria-label="Search projects or parts">
+      <select id="fstatus" aria-label="Status"><option value="">Any status</option><option>Not started</option><option>In progress</option><option>Done</option></select>
+      <select id="farea" aria-label="Area"></select>
+      <select id="flevel" aria-label="Level"><option value="">Any level</option><option>Starter</option><option>Intermediate</option><option>Advanced</option></select>
+    </div>
+    <ul id="rows"></ul>
+  </section>
+  <article id="detail" aria-label="Project details"></article>
+</main>
+
+<dialog id="editor"><form id="eform">
+  <h2 id="etitle">Add project</h2>
+  <label>Title<input id="e-title" required maxlength="90"></label>
+  <div class="pair">
+    <label>Area<input id="e-area" required list="areas" maxlength="40"><datalist id="areas"></datalist></label>
+    <label>Level<select id="e-level"><option>Starter</option><option>Intermediate</option><option>Advanced</option></select></label>
+    <label>Time<input id="e-hours" maxlength="30" placeholder="10 to 15 h"></label>
+    <label>Cost<input id="e-cost" maxlength="30" placeholder="$20"></label>
+  </div>
+  <label>Why do it<textarea id="e-why" rows="2"></textarea></label>
+  <label>Safety<textarea id="e-safety" rows="2"></textarea></label>
+  <label>Steps, one per line<textarea id="e-steps" rows="6" required></textarea></label>
+  <label>Parts, one per line<textarea id="e-parts" rows="4"></textarea></label>
+  <label>Results to measure, one per line, as name | target<textarea id="e-results" rows="3" placeholder="Output ripple | below 50 mV"></textarea></label>
+  <div class="actions"><button type="button" id="ecancel" class="plain">Cancel</button><button class="main">Keep changes</button></div>
+</form></dialog>
+
+<dialog id="github"><form id="gform">
+  <h2>Connect GitHub</h2>
+  <p>The app needs a token to save your changes to <b id="reponame"></b>.</p>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> on GitHub.</li>
+    <li>Under repository access, select only this repository.</li>
+    <li>Under permissions, set Contents to Read and write.</li>
+  </ol>
+  <label>Token<input id="token" type="password" autocomplete="off" required></label>
+  <label class="check"><input id="remember" type="checkbox"> Remember it in this browser</label>
+  <p class="small">The token is sent only to GitHub. Leave the box clear on a shared computer.</p>
+  <p id="gerror" class="error" role="alert"></p>
+  <div class="actions"><button type="button" id="gforget" class="plain">Disconnect</button><button type="button" id="gcancel" class="plain">Cancel</button><button class="main">Connect</button></div>
+</form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
