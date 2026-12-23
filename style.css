@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1020);--ink:light-dark(#10182c,#eef1fa);--soft:light-dark(#56607a,#a7b0c8);--line:light-dark(#d5dae6,#2a3350);--mask:light-dark(#1546b8,#10328a);--pick:light-dark(#e9effd,#17213f);--link:light-dark(#1546b8,#8fb0ff);--copper:#f0a35e;--bad:light-dark(#b3261e,#ff9a92)}
+:root{color-scheme:light dark;--bg:light-dark(#efe3cb,#25170e);--ink:light-dark(#3a2414,#f1e4cd);--soft:light-dark(#6b4d35,#cbb396);--line:light-dark(#d3c09c,#49301f);--mask:light-dark(#2f5d4a,#1f4335);--pick:light-dark(#e0dcbd,#33291a);--link:light-dark(#2f5d4a,#84b89c);--copper:light-dark(#e9a86a,#dd9c66);--bad:light-dark(#b3261e,#ff9a92)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
@@ -19,7 +19,7 @@ button.plain{border-color:transparent;text-decoration:underline;text-underline-o
 input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
 textarea{resize:vertical;display:block}
 a{color:var(--link)}
-#savebar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding-block:8px;background:#2a1a08;color:#ffe9d2}
+#savebar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding-block:8px;background:#3a2414;color:#fdf5e6}
 #savemsg{flex:1 1 220px}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;padding-block:24px 64px;align-items:start}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}#q{grid-column:1/-1}
