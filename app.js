@@ -16,7 +16,34 @@ let draft = {};
 let editing = null;
 let saving = false;
 
-try { draft = JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { draft = {}; }
+// Password lock. With a password set, the data file holds only encrypted text (AES-GCM, with a
+// key made from the password). The key stays in memory, so each visit asks for the password.
+const ROUNDS = 600000;
+let lock = null; // { key, salt } while unlocked
+let locked = null; // the encrypted file, while waiting for the password
+
+const toB64 = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
+const fromB64 = b64 => Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0));
+
+async function makeLock(password, salt = toB64(crypto.getRandomValues(new Uint8Array(16))), iterations = ROUNDS) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: fromB64(salt), iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { key, salt, iterations };
+}
+async function seal(data, { key, salt, iterations }) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const out = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data)));
+  return { locked: true, salt, iterations, iv: toB64(iv), data: toB64(new Uint8Array(out)) };
+}
+async function unseal(box, { key }) {
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.data))));
+}
+// Reads the projects out of a data file, locked or not.
+async function openFile(file) {
+  if (!file.locked) return file.projects;
+  if (!lock || lock.salt !== file.salt) throw new Error('The password was set or changed on another device. Reload the page and enter it.');
+  return (await unseal(file, lock)).projects;
+}
 
 const token = () => sessionStorage.getItem(TOKEN) || localStorage.getItem(TOKEN) || '';
 const overlay = (base, changes) => [
@@ -29,9 +56,22 @@ const doneCount = p => p.steps.filter(s => s.done).length;
 const status = p => !doneCount(p) ? 'Not started' : doneCount(p) === p.steps.length ? 'Done' : 'In progress';
 const current = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 
+let writing = Promise.resolve();
 function keepDraft() {
-  try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* storage is off: the draft lasts until the page closes */ }
+  // One write at a time, so that an older draft never lands on top of a newer one.
+  writing = writing.then(async () => {
+    localStorage.setItem(DRAFT, JSON.stringify(lock && Object.keys(draft).length ? await seal(draft, lock) : draft));
+  }).catch(() => { /* storage is off: the draft lasts until the page closes */ });
   drawSavebar();
+}
+// Returns false when a draft exists but the password does not open it.
+async function readDraft() {
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { /* no usable draft */ }
+  if (!stored.locked) { draft = stored; if (lock) keepDraft(); return true; }
+  draft = {};
+  if (!lock) return false;
+  try { draft = await unseal(stored, lock); return true; } catch { return false; }
 }
 function change(id, fn) {
   const copy = structuredClone(find(id));
@@ -50,29 +90,58 @@ async function github(method, body) {
   const why = { 401: 'GitHub did not accept the token. It may be wrong or expired.', 403: 'The token cannot do this. Set Contents to Read and write.', 404: 'The token cannot see this repository. Select it under repository access.' };
   throw Object.assign(new Error(why[res.status] || `GitHub answered with error ${res.status}.`), { status: res.status });
 }
-const decode = b64 => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0))));
-const encode = data => {
-  let s = '';
-  for (const b of new TextEncoder().encode(JSON.stringify(data, null, 2) + '\n')) s += String.fromCharCode(b);
-  return btoa(s);
-};
+const decode = b64 => JSON.parse(new TextDecoder().decode(fromB64(b64)));
+const encode = data => toB64(new TextEncoder().encode(JSON.stringify(data, null, 2) + '\n'));
+
+async function show(file, problem = '') {
+  if (file.locked && lock?.salt !== file.salt) {
+    locked = file;
+    lock = null;
+    document.body.classList.add('locked');
+    $('summary').textContent = 'This page is locked.';
+    $('password').focus();
+    return;
+  }
+  saved = await openFile(file);
+  const draftOk = await readDraft();
+  drawAll();
+  if (problem) $('summary').textContent = `${problem} Showing the published copy.`;
+  else if (!draftOk) $('summary').textContent = 'Some unsaved changes in this browser were locked with an older password and cannot be opened.';
+}
 
 async function load() {
   let problem = '';
   if (token()) {
-    try { saved = decode((await github('GET')).content).projects; return drawAll(); }
+    try { return await show(decode((await github('GET')).content)); }
     catch (e) { problem = e.message; }
   }
   try {
     const res = await fetch(FILE, { cache: 'no-store' });
     if (!res.ok) throw 0;
-    saved = (await res.json()).projects;
-    drawAll();
-    if (problem) $('summary').textContent = `${problem} Showing the published copy.`;
+    await show(await res.json(), problem);
   } catch {
     $('summary').textContent = problem || 'The projects could not be loaded. Check your connection and reload the page.';
   }
 }
+
+$('unlock').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('unlockbtn').disabled = true;
+  $('unlockmsg').textContent = '';
+  try {
+    const attempt = await makeLock($('password').value, locked.salt, locked.iterations);
+    await unseal(locked, attempt);
+    lock = attempt;
+    $('password').value = '';
+    document.body.classList.remove('locked');
+    await show(locked);
+    locked = null;
+  } catch {
+    $('unlockmsg').textContent = 'That password is not right. Try again.';
+    $('password').select();
+  }
+  $('unlockbtn').disabled = false;
+});
 
 async function save() {
   if (!token()) return openGithub();
@@ -84,10 +153,14 @@ async function save() {
   try {
     for (let attempt = 1; ; attempt++) {
       const file = await github('GET');
-      const next = overlay(decode(file.content).projects, sent);
+      const stored = decode(file.content);
+      const next = overlay(await openFile(stored), sent);
       const names = Object.entries(sent).map(([id, p]) => p ? p.title : id);
+      // Commit messages are public, so a locked file never names a project in one.
+      const message = stored.locked ? 'Update projects' : `Update ${names.length === 1 ? names[0] : `${names.length} projects`}`;
+      const content = stored.locked ? await seal({ projects: next }, lock) : { projects: next };
       try {
-        await github('PUT', { message: `Update ${names.length === 1 ? names[0] : `${names.length} projects`}`, content: encode({ projects: next }), sha: file.sha, branch: 'main' });
+        await github('PUT', { message, content: encode(content), sha: file.sha, branch: 'main' });
         saved = next;
         break;
       } catch (e) { if (e.status !== 409 || attempt === 3) throw e; }
@@ -108,6 +181,8 @@ function drawSavebar(message) {
   $('savebar').hidden = !n;
   $('savemsg').textContent = message || `${n} project${n === 1 ? ' has' : 's have'} changes kept only in this browser.`;
   $('save').disabled = $('discard').disabled = saving;
+  $('setpass').textContent = lock ? 'Change password' : 'Set password';
+  $('lock').hidden = !lock;
   $('connect').textContent = token() ? 'GitHub connected' : 'Connect GitHub';
 }
 
@@ -237,7 +312,10 @@ $('eform').addEventListener('submit', e => {
   drawAll();
 });
 
-function openGithub() {
+let thenPassword = false;
+function openGithub(forPassword = false) {
+  thenPassword = forPassword;
+  $('passfirst').hidden = !forPassword;
   $('reponame').textContent = REPO;
   $('gerror').textContent = '';
   $('token').value = '';
@@ -251,9 +329,10 @@ $('gform').addEventListener('submit', async e => {
   forget();
   ($('remember').checked ? localStorage : sessionStorage).setItem(TOKEN, $('token').value.trim());
   try {
-    saved = decode((await github('GET')).content).projects;
+    const file = decode((await github('GET')).content);
     $('github').close();
-    drawAll();
+    await show(file);
+    if (thenPassword && !document.body.classList.contains('locked')) openPassword();
   } catch (err) {
     forget();
     if (before[0]) sessionStorage.setItem(TOKEN, before[0]);
@@ -262,8 +341,45 @@ $('gform').addEventListener('submit', async e => {
   }
 });
 
+function openPassword() {
+  $('ptitle').textContent = lock ? 'Change password' : 'Set password';
+  $('pass1').value = $('pass2').value = $('perror').textContent = '';
+  $('premove').hidden = !lock;
+  $('passdialog').showModal();
+}
+// Rewrites the data file with a new password, or as plain text when password is null.
+async function setPassword(password) {
+  const buttons = $('pform').querySelectorAll('button');
+  buttons.forEach(b => { b.disabled = true; });
+  $('perror').textContent = '';
+  try {
+    const next = password === null ? null : await makeLock(password);
+    const file = await github('GET');
+    const list = await openFile(decode(file.content));
+    const content = next ? await seal({ projects: list }, next) : { projects: list };
+    await github('PUT', { message: next ? 'Lock the project data' : 'Unlock the project data', content: encode(content), sha: file.sha, branch: 'main' });
+    lock = next;
+    saved = list;
+    keepDraft();
+    $('passdialog').close();
+    drawAll();
+  } catch (err) {
+    $('perror').textContent = `Nothing was changed. ${err instanceof TypeError ? 'GitHub could not be reached.' : err.message}`;
+  }
+  buttons.forEach(b => { b.disabled = false; });
+}
+
 $('add').addEventListener('click', () => openEditor(null));
-$('connect').addEventListener('click', openGithub);
+$('connect').addEventListener('click', () => openGithub());
+$('setpass').addEventListener('click', () => token() ? openPassword() : openGithub(true));
+$('lock').addEventListener('click', async () => { await writing; location.reload(); });
+$('pcancel').addEventListener('click', () => $('passdialog').close());
+$('premove').addEventListener('click', () => setPassword(null));
+$('pform').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('pass1').value !== $('pass2').value) { $('perror').textContent = 'The two passwords are different.'; return; }
+  setPassword($('pass1').value);
+});
 $('save').addEventListener('click', save);
 $('discard').addEventListener('click', e => {
   if (!e.target.dataset.sure) {

@@ -1,6 +1,7 @@
 // Rebuilds README.md from data/projects.json. The GitHub workflow runs it after each change.
 import { readFileSync, writeFileSync } from 'node:fs';
-const { projects } = JSON.parse(readFileSync('data/projects.json', 'utf8'));
+const file = JSON.parse(readFileSync('data/projects.json', 'utf8'));
+const projects = file.projects || [];
 const cell = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\s*\n\s*/g, ' ');
 const done = p => p.steps.filter(s => s.done).length;
 const row = p => {
@@ -8,13 +9,17 @@ const row = p => {
   return `| ${[p.title, p.area, p.level, `${done(p)} of ${p.steps.length} steps`, measured || 'None yet'].map(cell).join(' | ')} |`;
 };
 const finished = projects.filter(p => p.steps.length && done(p) === p.steps.length).length;
-writeFileSync('README.md', `# Electrical engineering projects
-
-${finished} of ${projects.length} projects finished. [Open the app](https://meshalyafei.github.io/Electrical-Engineering-projects/)
+const app = '[Open the app](https://meshalyafei.github.io/Electrical-Engineering-projects/)';
+const summary = file.locked
+  ? `The project list is locked with a password. ${app}`
+  : `${finished} of ${projects.length} projects finished. ${app}
 
 | Project | Area | Level | Progress | Measured results |
 | --- | --- | --- | --- | --- |
-${projects.map(row).join('\n')}
+${projects.map(row).join('\n')}`;
+writeFileSync('README.md', `# Electrical engineering projects
+
+${summary}
 
 ## Using the app
 

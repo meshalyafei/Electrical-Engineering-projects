@@ -14,6 +14,8 @@
     <h1>EE project bench</h1>
     <div class="actions">
       <button id="add">Add project</button>
+      <button id="setpass">Set password</button>
+      <button id="lock" hidden>Lock</button>
       <button id="connect">Connect GitHub</button>
     </div>
   </div>
@@ -25,6 +27,13 @@
   <button id="discard" class="plain">Discard changes</button>
   <button id="save" class="main">Save to GitHub</button>
 </div>
+<form id="unlock">
+  <h2>Enter your password</h2>
+  <input type="text" autocomplete="username" value="ee-projects" hidden>
+  <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+  <p id="unlockmsg" class="error" role="alert"></p>
+  <button id="unlockbtn" class="main">Unlock</button>
+</form>
 <main>
   <section id="list" aria-label="Projects">
     <div class="filters">
@@ -57,6 +66,7 @@
 
 <dialog id="github"><form id="gform">
   <h2>Connect GitHub</h2>
+  <p id="passfirst" hidden><b>Connect first, then choose your password.</b></p>
   <p>The app needs a token to save your changes to <b id="reponame"></b>.</p>
   <ol>
     <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> on GitHub.</li>
@@ -68,6 +78,16 @@
   <p class="small">The token is sent only to GitHub. Leave the box clear on a shared computer.</p>
   <p id="gerror" class="error" role="alert"></p>
   <div class="actions"><button type="button" id="gforget" class="plain">Disconnect</button><button type="button" id="gcancel" class="plain">Cancel</button><button class="main">Connect</button></div>
+</form></dialog>
+<dialog id="passdialog"><form id="pform">
+  <h2 id="ptitle">Set password</h2>
+  <p>Your projects, notes and results are encrypted with this password before they are saved to GitHub. Nobody can read them without it.</p>
+  <p class="safety"><b>There is no reset.</b> If you forget the password, the data cannot be recovered. Store it in a password manager.</p>
+  <input type="text" autocomplete="username" value="ee-projects" hidden>
+  <label>New password, 12 characters or more<input id="pass1" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>Repeat it<input id="pass2" type="password" autocomplete="new-password" minlength="12" required></label>
+  <p id="perror" class="error" role="alert"></p>
+  <div class="actions"><button type="button" id="premove" class="plain danger">Remove password</button><button type="button" id="pcancel" class="plain">Cancel</button><button class="main">Save password</button></div>
 </form></dialog>
 <script src="app.js"></script>
 </body>
