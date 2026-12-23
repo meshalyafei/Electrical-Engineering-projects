@@ -1,21 +1,6 @@
 # Electrical engineering projects
 
-0 of 12 projects finished. [Open the app](https://meshalyafei.github.io/Electrical-Engineering-projects/)
-
-| Project | Area | Level | Progress | Measured results |
-| --- | --- | --- | --- | --- |
-| 1 kHz active low-pass filter | Analog | Starter | 0 of 5 steps | None yet |
-| Adjustable bench power supply | Power | Starter | 0 of 5 steps | None yet |
-| Optical pulse sensor | Analog | Starter | 0 of 5 steps | None yet |
-| Power grid load-flow solver | Power systems | Intermediate | 0 of 5 steps | None yet |
-| Battery-powered wireless sensor | Embedded | Intermediate | 0 of 5 steps | None yet |
-| DC motor speed controller | Control | Intermediate | 0 of 6 steps | None yet |
-| Serial port designed on an FPGA | Digital | Intermediate | 0 of 5 steps | None yet |
-| 12 V to 5 V buck converter | Power | Intermediate | 0 of 6 steps | None yet |
-| Software-defined FM radio | Communications | Intermediate | 0 of 5 steps | None yet |
-| Your own microcontroller board | PCB design | Intermediate | 0 of 6 steps | None yet |
-| Solar charger with power-point tracking | Power | Advanced | 0 of 6 steps | None yet |
-| Brushless motor drive | Control | Advanced | 0 of 6 steps | None yet |
+The project list is locked with a password. [Open the app](https://meshalyafei.github.io/Electrical-Engineering-projects/)
 
 ## Using the app
 
